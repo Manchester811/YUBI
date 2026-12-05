@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f4fa">
+<title>Bond Valuation Studio | Yubi Challenge</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="shell top-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>Bond Valuation Studio</strong><small>Yubi Engineering Challenge</small></span>
+    </div>
+    <nav class="tabs" aria-label="Dashboard views">
+      <button type="button" data-view="estimate" aria-controls="estimate" aria-pressed="true"><span class="nav-icon icon-valuation" aria-hidden="true"></span>Valuation</button>
+      <button type="button" data-view="evaluation" aria-controls="evaluation" aria-pressed="false"><span class="nav-icon icon-chart" aria-hidden="true"></span>Model evaluation</button>
+      <button type="button" data-view="batch" aria-controls="batch" aria-pressed="false"><span class="nav-icon icon-sheet" aria-hidden="true"></span>CSV batch</button>
+    </nav>
+    <span class="data-source"><i aria-hidden="true"></i>Synthetic demo</span>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <canvas id="hero-art" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <p class="hero-kicker"><span aria-hidden="true"></span> Fixed income research</p>
+      <h1 id="page-title">Illiquid bond valuation</h1>
+      <p>Price fixed-rate bonds on a coupon date and see the range of plausible prices.</p>
+    </div>
+  </section>
+
+  <section id="estimate" class="workspace view" aria-label="Valuation">
+    <form id="bond-form" class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Bond terms</h2>
+          <p class="supporting">Adjust the inputs to value a single bond.</p>
+        </div>
+        <button id="reset-terms" class="quiet" type="reset"><span aria-hidden="true">↺</span> Reset</button>
+      </div>
+      <div class="fields">
+        <label>Bond ID<input name="bond_id" value="review-bond" required maxlength="100"></label>
+        <label>Semiannual periods<input name="periods" type="number" min="1" max="100" step="1" value="20" required></label>
+        <label>Annual coupon<span class="input-unit"><input name="coupon" type="number" min="0" max="50" step="any" value="7.5" required><span aria-hidden="true">%</span><span class="sr-only"> percent</span></span></label>
+        <label>Benchmark yield<span class="input-unit"><input name="benchmark" type="number" min="-10" max="50" step="any" value="5" required><span aria-hidden="true">%</span><span class="sr-only"> percent</span></span></label>
+        <label>Credit bucket<select name="rating"><option value="0">0 (strongest)</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6 (weakest)</option></select></label>
+        <label><span>Illiquidity <span class="label-note">(0 to 1)</span></span><input name="liquidity" type="number" min="0" max="1" step="any" value="0.8" required></label>
+      </div>
+      <div class="form-actions">
+        <button class="primary" type="submit">Estimate price <span class="button-arrow" aria-hidden="true">↗</span></button>
+      </div>
+      <p id="bond-error" class="error" role="status"></p>
+    </form>
+    <section id="price-panel" class="panel result" aria-labelledby="result-heading" aria-live="polite">
+      <div class="panel-heading">
+        <h2 id="result-heading">Estimated price</h2>
+        <span class="coverage-pill">90% nominal coverage</span>
+      </div>
+      <div class="price-readout">
+        <strong class="price" id="point">–</strong>
+        <span class="price-unit">per 100 face value</span>
+      </div>
+      <figure class="interval">
+        <figcaption>Prediction interval</figcaption>
+        <div class="range-track" aria-hidden="true"><div class="range-fill"></div><i id="marker" hidden></i></div>
+        <div class="bounds">
+          <div class="bound"><span>Lower bound</span><strong id="lower">–</strong></div>
+          <div class="bound"><span>Upper bound</span><strong id="upper">–</strong></div>
+        </div>
+      </figure>
+      <dl class="stats">
+        <div><dt>Estimated spread</dt><dd id="spread">–</dd></div>
+        <div><dt>Interval width</dt><dd id="width">–</dd></div>
+      </dl>
+      <p id="calibration-note" class="notice">Calibrated on synthetic comparable bonds.</p>
+    </section>
+
+    <section class="panel snapshot" aria-label="Held-out benchmark summary">
+      <div class="snapshot-intro">
+        <h2>Held-out benchmark</h2>
+        <p id="snapshot-count" class="supporting">Synthetic evaluation data</p>
+      </div>
+      <div><span>Observed coverage</span><strong id="snapshot-coverage">–</strong></div>
+      <div><span>Model MAE</span><strong id="snapshot-mae">–</strong></div>
+      <div><span>Baseline MAE</span><strong id="snapshot-baseline">–</strong></div>
+      <button type="button" id="open-evaluation" class="quiet">See evaluation <span aria-hidden="true">↗</span></button>
+    </section>
+  </section>
+
+  <section id="evaluation" class="view evaluation" aria-label="Model evaluation" hidden>
+    <div class="evaluation-grid">
+      <section class="panel" aria-labelledby="coverage-heading">
+        <div class="panel-heading">
+          <div><h2 id="coverage-heading" tabindex="-1">Coverage by scenario</h2><p id="eval-status" class="supporting" role="status">Loading synthetic benchmark.</p></div>
+        </div>
+        <div id="coverage-chart" hidden>
+          <div class="chart-legend"><i aria-hidden="true"></i><span id="coverage-target"></span></div>
+          <ul id="coverage-bars" class="chart-bars"></ul>
+        </div>
+      </section>
+      <section class="panel example" aria-labelledby="example-heading">
+        <h2 id="example-heading">Reveal a held-out price</h2>
+        <p class="supporting">Compare the reference price with its predicted interval.</p>
+        <p id="example" class="example-terms"></p>
+        <button type="button" class="primary" id="reveal" disabled>Reveal reference price <span class="button-arrow" aria-hidden="true">↗</span></button>
+        <p id="reference" class="reference" role="status"></p>
+      </section>
+    </div>
+    <div class="panel metrics-panel">
+      <h2>Scenario metrics</h2>
+      <p class="supporting">The baseline uses the median spread for each credit bucket.</p>
+      <div class="table-wrap" role="region" aria-label="Scenario metrics table" tabindex="0"><table><thead><tr><th scope="col">Scenario</th><th scope="col">Bonds</th><th scope="col">Coverage</th><th scope="col">Mean width</th><th scope="col">Model MAE</th><th scope="col">Baseline MAE</th></tr></thead><tbody id="metrics"></tbody></table></div>
+      <p id="performance" class="supporting"></p>
+    </div>
+  </section>
+
+  <section id="batch" class="view" aria-label="CSV batch" hidden>
+    <form id="batch-form" class="panel batch-panel">
+      <h2>Value a CSV batch</h2>
+      <p class="supporting">Upload three files with disjoint bond IDs. Training and calibration require observed spreads.</p>
+      <div class="batch-fields">
+        <div class="upload"><label>Training CSV<input name="train" type="file" accept=".csv,text/csv" required></label><a href="/sample/train.csv" download>Download training sample <span aria-hidden="true">↓</span></a></div>
+        <div class="upload"><label>Calibration CSV<input name="calibration" type="file" accept=".csv,text/csv" required></label><a href="/sample/calibration.csv" download>Download calibration sample <span aria-hidden="true">↓</span></a></div>
+        <div class="upload"><label>Targets CSV<input name="targets" type="file" accept=".csv,text/csv" required></label><a href="/sample/targets.csv" download>Download targets sample <span aria-hidden="true">↓</span></a></div>
+      </div>
+      <details><summary>CSV headers and units</summary><code>bond_id,periods,coupon,benchmark,rating,liquidity</code><p>Append <code>spread_bps</code> to training and calibration files. Enter coupon and benchmark as decimals, such as 0.075 for 7.5%. Use 1–100 semiannual periods, rating 0–6, and illiquidity 0–1.</p></details>
+      <div class="form-actions batch-actions">
+        <label>Nominal coverage (%)<input name="coverage" type="number" min="1" max="99" value="90" required></label>
+        <button class="primary" type="submit">Value bonds <span class="button-arrow" aria-hidden="true">↗</span></button>
+      </div>
+      <p id="batch-status" class="notice" role="status"></p>
+      <div id="batch-results" hidden>
+        <div class="table-wrap" role="region" aria-label="Batch results table" tabindex="0"><table><thead><tr><th scope="col">Bond</th><th scope="col">Price</th><th scope="col">Lower</th><th scope="col">Upper</th><th scope="col">Spread (bp)</th><th scope="col">Calibration range</th></tr></thead><tbody id="batch-table"></tbody></table></div>
+        <a id="download" download="valuations.json">Download all predictions <span aria-hidden="true">↓</span></a>
+      </div>
+    </form>
+  </section>
+  <footer class="footer"><span>Bond Valuation Studio</span><span>Problem 2 · Yubi Engineering Challenge</span></footer>
+</main>
+</body>
+</html>
